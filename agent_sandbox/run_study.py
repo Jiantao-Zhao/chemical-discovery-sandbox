@@ -7,6 +7,7 @@
 
 import argparse
 import json
+import os
 import statistics
 import sys
 import time
@@ -51,6 +52,9 @@ def main():
             client = ScriptedClient(script)
         runner = AgentRunner(sandbox, client, max_steps=args.max_steps)
         t0 = time.time()
+        trial_log = os.path.join("results", f"trial-{i}.jsonl")
+        if os.path.exists(trial_log):
+            os.remove(trial_log)
         r = runner.run_trial(i)
         elapsed = time.time() - t0
         results.append(r)
