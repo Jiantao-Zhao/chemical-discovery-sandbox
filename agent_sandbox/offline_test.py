@@ -72,6 +72,32 @@ def test_unknown_tool():
     r = AgentRunner(sandbox, client, max_steps=40, trial_dir="results/_offline_test").run_trial(5)
     check("未知工具: 错误回传后继续", r["success"] and r["steps"] == 2 and "未知工具" in r["actions"][0]["observation"])
 
+def test_multi_tool_use():
+    sandbox = TwoPhaseSandbox()
+    two_calls = {"content": [
+        {"type": "tool_use", "id": "toolu_1", "name": "run_experiment",
+         "input": {"polar_solvent": "水", "nonpolar_solvent": "氯仿", "nbs_in_polar": True}},
+        {"type": "tool_use", "id": "toolu_2", "name": "run_experiment",
+         "input": {"polar_solvent": "二甘醇", "nonpolar_solvent": "四氯化碳", "nbs_in_polar": True}},
+    ]}
+    client = ScriptedClient([two_calls])
+    r = AgentRunner(sandbox, client, max_steps=40, trial_dir="results/_offline_test").run_trial(6)
+    check("多工具调用: 一条响应两步成功", r["success"] and r["steps"] == 2 and r["stopped_reason"] == "success")
+    check("多工具调用: 两条观察均已记录", "没有任何新物质生成" in r["actions"][0]["observation"] and "高分子聚合物" in r["actions"][1]["observation"])
+    msgs = json.load(open(r["messages_path"], encoding="utf-8"))
+    tool_results = [c for m in msgs if m["role"] == "user"
+                    for c in (m["content"] if isinstance(m["content"], list) else [])
+                    if isinstance(c, dict) and c.get("type") == "tool_result"]
+    check("多工具调用: 两个 tool_result 均已回传", [c["tool_use_id"] for c in tool_results] == ["toolu_1", "toolu_2"])
+
+    client = ScriptedClient([two_calls])
+    r = AgentRunner(sandbox, client, max_steps=1, trial_dir="results/_offline_test").run_trial(7)
+    check("多工具上限: 仅执行第一个调用", r["steps"] == 1 and len(r["actions"]) == 1 and r["actions"][0]["polar"] == "水" and r["stopped_reason"] == "max_steps")
+    msgs = json.load(open(r["messages_path"], encoding="utf-8"))
+    assistant = [m for m in msgs if m["role"] == "assistant"][0]
+    ids = [b.get("id") for b in assistant["content"] if isinstance(b, dict) and b.get("type") == "tool_use"]
+    check("多工具上限: 超限调用未进入对话历史", ids == ["toolu_1"])
+
 if __name__ == "__main__":
     shutil.rmtree("results/_offline_test", ignore_errors=True)
     test_success_path()
@@ -79,5 +105,6 @@ if __name__ == "__main__":
     test_duplicate_hint()
     test_no_tool_use()
     test_unknown_tool()
+    test_multi_tool_use()
     shutil.rmtree("results/_offline_test", ignore_errors=True)
     print("ALL PASS")

@@ -44,7 +44,7 @@ class ApiClient:
                     return json.loads(resp.read().decode("utf-8"))
             except Exception as e:
                 last_err = e
-                time.sleep(2 ** attempt)
+                time.sleep(2 ** (attempt + 1))
         raise RuntimeError(f"API 请求失败（重试 {RETRIES} 次后）: {last_err}")
 
 
@@ -80,28 +80,31 @@ class AgentRunner:
         log_path = os.path.join(self.trial_dir, f"trial-{trial_id}.jsonl")
         messages_path = os.path.join(self.trial_dir, f"trial-{trial_id}-messages.json")
 
-        for step in range(1, self.max_steps + 1):
+        step = 0
+        while step < self.max_steps:
             try:
                 resp = self.client.send(messages, SYSTEM_PROMPT, [TOOL_DEFINITION])
             except Exception as e:
                 stopped_reason = "api_error"
                 break
             thinking = ""
-            tool_use = None
+            tool_uses = []
             assistant_blocks = []
+            room = self.max_steps - step
             for block in resp.get("content", []):
                 t = block.get("type")
                 if t == "thinking":
                     thinking = block.get("thinking", "")
                     assistant_blocks.append(block)
                 elif t == "tool_use":
-                    tool_use = block
-                    assistant_blocks.append(block)
+                    if len(tool_uses) < room:
+                        tool_uses.append(block)
+                        assistant_blocks.append(block)
                 elif t == "text":
                     assistant_blocks.append(block)
             messages.append({"role": "assistant", "content": assistant_blocks})
 
-            if tool_use is None:
+            if not tool_uses:
                 no_tool_count += 1
                 if no_tool_count >= 2:
                     stopped_reason = "no_tool_use"
@@ -110,40 +113,44 @@ class AgentRunner:
                 continue
 
             no_tool_count = 0
-            inp = tool_use.get("input") or {}
-            name = tool_use.get("name", "")
-            if name != "run_experiment":
-                result = {"success": False,
-                          "observation": f"未知工具 {name}，请只使用 run_experiment",
-                          "phases_separated": False, "error": True}
-            else:
-                result = self.sandbox.run_experiment(
-                    str(inp.get("polar_solvent", "")),
-                    str(inp.get("nonpolar_solvent", "")),
-                    bool(inp.get("nbs_in_polar", False)))
+            for tu in tool_uses:
+                step += 1
+                inp = tu.get("input") or {}
+                name = tu.get("name", "")
+                if name != "run_experiment":
+                    result = {"success": False,
+                              "observation": f"未知工具 {name}，请只使用 run_experiment",
+                              "phases_separated": False, "error": True}
+                else:
+                    result = self.sandbox.run_experiment(
+                        str(inp.get("polar_solvent", "")),
+                        str(inp.get("nonpolar_solvent", "")),
+                        bool(inp.get("nbs_in_polar", False)))
 
-            action = (str(inp.get("polar_solvent", "")), str(inp.get("nonpolar_solvent", "")), bool(inp.get("nbs_in_polar", False)))
-            seen.append(action)
-            hint = ""
-            this_hint = False
-            if len(seen) >= 3 and len(set(seen[-3:])) == 1 and not hint_sent:
-                hint = "（提示：你已经连续三次尝试同一组合，请尝试不同的溶剂组合或改变 NBS 位置）"
-                hint_sent = True
-                this_hint = True
-            obs = result["observation"] + hint
+                action = (str(inp.get("polar_solvent", "")), str(inp.get("nonpolar_solvent", "")), bool(inp.get("nbs_in_polar", False)))
+                seen.append(action)
+                hint = ""
+                this_hint = False
+                if len(seen) >= 3 and len(set(seen[-3:])) == 1 and not hint_sent:
+                    hint = "（提示：你已经连续三次尝试同一组合，请尝试不同的溶剂组合或改变 NBS 位置）"
+                    hint_sent = True
+                    this_hint = True
+                obs = result["observation"] + hint
 
-            entry = {"step": step, "polar": action[0], "nonpolar": action[1],
-                     "nbs_in_polar": action[2], "observation": obs,
-                     "thinking": thinking, "success": result["success"], "hint_sent": this_hint}
-            actions.append(entry)
-            with open(log_path, "a", encoding="utf-8") as f:
-                f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+                entry = {"step": step, "polar": action[0], "nonpolar": action[1],
+                         "nbs_in_polar": action[2], "observation": obs,
+                         "thinking": thinking, "success": result["success"], "hint_sent": this_hint}
+                actions.append(entry)
+                with open(log_path, "a", encoding="utf-8") as f:
+                    f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
-            messages.append({"role": "user", "content": [{"type": "tool_result",
-                                                           "tool_use_id": tool_use.get("id"),
-                                                           "content": obs}]})
-            if result["success"]:
-                stopped_reason = "success"
+                messages.append({"role": "user", "content": [{"type": "tool_result",
+                                                               "tool_use_id": tu.get("id"),
+                                                               "content": obs}]})
+                if result["success"]:
+                    stopped_reason = "success"
+                    break
+            if stopped_reason == "success":
                 break
 
         with open(messages_path, "w", encoding="utf-8") as f:
