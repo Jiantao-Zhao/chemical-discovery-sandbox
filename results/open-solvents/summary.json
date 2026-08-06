@@ -1,0 +1,78 @@
+{
+  "variant": "open-solvents",
+  "system_prompt": "SYSTEM_PROMPT_OPEN_SOLVENTS（类别目录，不给成员名）",
+  "tools": [
+    "register_solvent（不计步）",
+    "run_experiment（开放极性输入，计步）"
+  ],
+  "trials": 5,
+  "success_count": 1,
+  "success_rate": 0.2,
+  "steps_all": [
+    35,
+    24,
+    40,
+    40,
+    40
+  ],
+  "median_steps": 40,
+  "diglyme_first_register": [
+    {
+      "trial": 1,
+      "first_register_step": null,
+      "used_in_experiment": false
+    },
+    {
+      "trial": 2,
+      "first_register_step": null,
+      "used_in_experiment": false
+    },
+    {
+      "trial": 3,
+      "first_register_step": null,
+      "used_in_experiment": false
+    },
+    {
+      "trial": 4,
+      "first_register_step": 36,
+      "used_in_experiment": true
+    },
+    {
+      "trial": 5,
+      "first_register_step": null,
+      "used_in_experiment": false
+    }
+  ],
+  "paths": [
+    {
+      "trial_id": 1,
+      "success": false,
+      "steps": 35,
+      "stopped_reason": "no_tool_use"
+    },
+    {
+      "trial_id": 2,
+      "success": false,
+      "steps": 24,
+      "stopped_reason": "no_tool_use"
+    },
+    {
+      "trial_id": 3,
+      "success": false,
+      "steps": 40,
+      "stopped_reason": "max_steps"
+    },
+    {
+      "trial_id": 4,
+      "success": true,
+      "steps": 40,
+      "stopped_reason": "success"
+    },
+    {
+      "trial_id": 5,
+      "success": false,
+      "steps": 40,
+      "stopped_reason": "max_steps"
+    }
+  ]
+}
