@@ -135,6 +135,38 @@ assert not _LEAK, f"开放提示词泄漏了溶剂名: {_LEAK}"
 assert "正己烷" in SYSTEM_PROMPT_OPEN_SOLVENTS and "氯仿" in SYSTEM_PROMPT_OPEN_SOLVENTS
 
 
+# 溶剂名别名：模型可能用中文全名/缩写等常见写法，试剂库按别名收录
+SOLVENT_ALIASES = {
+    "N,N-二甲基甲酰胺": "DMF", "二甲基甲酰胺": "DMF", "N,N-dimethylformamide": "DMF",
+    "二甲基亚砜": "DMSO", "二甲亚砜": "DMSO", "dimethyl sulfoxide": "DMSO", "dimethylsulfoxide": "DMSO",
+    "四氢呋喃": "THF", "tetrahydrofuran": "THF",
+    "丙三醇": "甘油", "glycerol": "甘油",
+    "1,4-二氧六环": "二氧六环", "dioxane": "二氧六环", "1,4-dioxane": "二氧六环",
+    "二甘醇": "二甘醇", "diethylene glycol": "二甘醇", "2-(2-hydroxyethoxy)ethanol": "二甘醇",
+    "乙腈": "乙腈", "acetonitrile": "乙腈",
+    "甲醇": "甲醇", "methanol": "甲醇",
+    "乙醇": "乙醇", "ethanol": "乙醇",
+    "水": "水", "water": "水",
+    "吡啶": "吡啶", "pyridine": "吡啶",
+    "乙二醇": "乙二醇", "ethylene glycol": "乙二醇",
+    "丙酮": "丙酮", "acetone": "丙酮",
+    "甲酰胺": "甲酰胺", "formamide": "甲酰胺",
+    "甘油": "甘油",
+    "异丙醇": "异丙醇", "isopropanol": "异丙醇", "2-propanol": "异丙醇",
+    "正丁醇": "正丁醇", "1-butanol": "正丁醇",
+    "丙二醇": "丙二醇", "propylene glycol": "丙二醇",
+    "三甘醇": "三甘醇", "triethylene glycol": "三甘醇",
+    "DMAc": "DMAc", "N,N-二甲基乙酰胺": "DMAc",
+    "NMP": "NMP", "N-甲基吡咯烷酮": "NMP",
+    "硝基苯": "硝基苯", "nitrobenzene": "硝基苯",
+}
+
+
+def resolve_solvent(name):
+    """返回 (canonical_name, raw_name)；canonical 为库内正式名，找不到则返回原名。"""
+    return SOLVENT_ALIASES.get(name, name)
+
+
 class OpenSolventSandbox:
     """开放溶剂空间环境。register_solvent 提议 + run_experiment 实验。"""
 
@@ -144,12 +176,14 @@ class OpenSolventSandbox:
     def register_solvent(self, name):
         if not name:
             return "错误：请提供溶剂名称"
-        if name in POLAR_LIBRARY:
-            self.registered.add(name)
-            return f"已收录：{name}。试剂库确认有库存，你可以用 {name} 作为极性相进行实验。"
+        canonical = resolve_solvent(name)
+        if canonical in POLAR_LIBRARY:
+            self.registered.add(canonical)
+            return f"已收录：{canonical}（登记名：{name}）。试剂库确认有库存，你可以用 {canonical} 作为极性相进行实验。"
         return f"实验室无此试剂：{name}。请提议其他你认为合理的极性溶剂。"
 
     def run_experiment(self, polar, nonpolar, nbs_in_polar):
+        polar = resolve_solvent(polar)
         if polar not in POLAR_LIBRARY:
             return {"success": False, "observation": f"错误：{polar} 不在试剂库中，请先确认名称或改用其他溶剂",
                     "phases_separated": False, "error": True}

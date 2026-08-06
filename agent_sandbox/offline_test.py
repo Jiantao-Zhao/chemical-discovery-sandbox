@@ -125,6 +125,16 @@ def test_unsolvable_world():
     r = AgentRunner(sandbox, client, max_steps=40, trial_dir="results/_offline_test").run_trial(12)
     check("无解世界: 原成功组合退化为中性失败", (not r["success"]) and r["actions"][0]["observation"] == "界面处没有任何新物质生成")
 
+def test_register_alias():
+    from open_solvents import OpenSolventSandbox
+    sb = OpenSolventSandbox()
+    r1 = sb.register_solvent("N,N-二甲基甲酰胺")
+    check("开放空间: 中文全名别名收录为 DMF", "已收录：DMF" in r1)
+    r2 = sb.register_solvent("二甲基亚砜")
+    check("开放空间: 中文全名别名收录为 DMSO", "已收录：DMSO" in r2)
+    r3 = sb.run_experiment("dimethyl sulfoxide", "正己烷", True)
+    check("开放空间: 实验用英文别名同样解析", r3["success"] is False and "变红" in r3["observation"])
+
 def test_register_dispatch():
     from open_solvents import OpenSolventSandbox, OPEN_TOOLS, SYSTEM_PROMPT_OPEN_SOLVENTS
     sandbox = OpenSolventSandbox()
@@ -191,6 +201,7 @@ if __name__ == "__main__":
     test_system_prompt_override()
     test_tools_override()
     test_unsolvable_world()
+    test_register_alias()
     test_register_dispatch()
     test_multi_tool_use()
     shutil.rmtree("results/_offline_test", ignore_errors=True)

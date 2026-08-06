@@ -85,9 +85,12 @@ class AgentRunner:
         messages_path = os.path.join(self.trial_dir, f"trial-{trial_id}-messages.json")
 
         step = 0
-        stalled = 0
+        stalled = 0          # 连续"无实验步且无新溶剂名"轮数
+        stall_rounds = 0     # 连续无实验步轮数（兜底上限）
+        register_seen = set()
         while step < self.max_steps:
             prev_step = step
+            prev_reg_count = len(register_seen)
             try:
                 resp = self.client.send(messages, system_prompt, tools)
             except Exception as e:
@@ -126,6 +129,7 @@ class AgentRunner:
                 if name == "register_solvent":
                     # 方案 B：溶剂提议工具——不计步、不触发成功，单独记录
                     sname = str(inp.get("name", ""))
+                    register_seen.add(sname)
                     if hasattr(self.sandbox, "register_solvent"):
                         obs = self.sandbox.register_solvent(sname)
                     else:
@@ -181,10 +185,15 @@ class AgentRunner:
             if stopped_reason == "success":
                 break
             if step == prev_step:
-                # 本轮没有任何实验步（如全部为 register 等准备动作）——防死循环。
-                # 与 no_tool_use 同哲学：连续两轮无进展则终止。
-                stalled += 1
-                if stalled >= 2:
+                # 本轮没有实验步：模型可能在盘点试剂库（逐轮提议新溶剂名，真实
+                # 化学家行为），也可能在打转。只有"连续 2 轮提议的全是旧名字"
+                # 才算死循环（测试替身/API 退化场景）；新名字盘点给 30 轮兜底。
+                stall_rounds += 1
+                if len(register_seen) == prev_reg_count:
+                    stalled += 1
+                else:
+                    stalled = 0
+                if stalled >= 2 or stall_rounds >= 30:
                     stopped_reason = "stalled"
                     break
 
