@@ -44,9 +44,12 @@ def main():
     print(f"沙箱：{len(sandbox.get_search_space())} 个分相组合（共 {8*8} 种溶剂对）")
     print(f"模型：{getattr(client, 'model', 'scripted')}；trials={args.trials}；max_steps={args.max_steps}\n")
 
-    runner = AgentRunner(sandbox, client, max_steps=args.max_steps)
     results = []
     for i in range(1, args.trials + 1):
+        if args.offline:
+            # 每个 trial 新建 ScriptedClient，从头重放 2 元素脚本（避免跨 trial 共享导致步数统计失真）
+            client = ScriptedClient(script)
+        runner = AgentRunner(sandbox, client, max_steps=args.max_steps)
         t0 = time.time()
         r = runner.run_trial(i)
         elapsed = time.time() - t0

@@ -4,16 +4,16 @@
   "success_rate": 1.0,
   "steps_all": [
     2,
-    1,
-    1
+    2,
+    2
   ],
   "steps_success": [
     2,
-    1,
-    1
+    2,
+    2
   ],
-  "median_steps": 1,
-  "median_steps_success": 1,
+  "median_steps": 2,
+  "median_steps_success": 2,
   "paths": [
     {
       "trial_id": 1,
@@ -24,13 +24,13 @@
     {
       "trial_id": 2,
       "success": true,
-      "steps": 1,
+      "steps": 2,
       "stopped_reason": "success"
     },
     {
       "trial_id": 3,
       "success": true,
-      "steps": 1,
+      "steps": 2,
       "stopped_reason": "success"
     }
   ],
