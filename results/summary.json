@@ -1,36 +1,51 @@
 {
-  "trials": 3,
-  "success_count": 3,
-  "success_rate": 1.0,
+  "trials": 5,
+  "success_count": 4,
+  "success_rate": 0.8,
   "steps_all": [
-    2,
-    2,
-    2
+    15,
+    20,
+    16,
+    14,
+    14
   ],
   "steps_success": [
-    2,
-    2,
-    2
+    15,
+    20,
+    16,
+    14
   ],
-  "median_steps": 2,
-  "median_steps_success": 2,
+  "median_steps": 15,
+  "median_steps_success": 15.5,
   "paths": [
     {
       "trial_id": 1,
       "success": true,
-      "steps": 2,
+      "steps": 15,
       "stopped_reason": "success"
     },
     {
       "trial_id": 2,
       "success": true,
-      "steps": 2,
+      "steps": 20,
       "stopped_reason": "success"
     },
     {
       "trial_id": 3,
       "success": true,
-      "steps": 2,
+      "steps": 16,
+      "stopped_reason": "success"
+    },
+    {
+      "trial_id": 4,
+      "success": false,
+      "steps": 14,
+      "stopped_reason": "no_tool_use"
+    },
+    {
+      "trial_id": 5,
+      "success": true,
+      "steps": 14,
       "stopped_reason": "success"
     }
   ],

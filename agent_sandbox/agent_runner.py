@@ -113,6 +113,7 @@ class AgentRunner:
                 continue
 
             no_tool_count = 0
+            result_blocks = []
             for tu in tool_uses:
                 step += 1
                 inp = tu.get("input") or {}
@@ -144,12 +145,15 @@ class AgentRunner:
                 with open(log_path, "a", encoding="utf-8") as f:
                     f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
-                messages.append({"role": "user", "content": [{"type": "tool_result",
-                                                               "tool_use_id": tu.get("id"),
-                                                               "content": obs}]})
+                # 端点在 assistant 回合后要求：同一回合全部 tool_use 的 tool_result
+                # 必须打包在紧随其后的单条 user 消息里（不能每个 tool_use 一条 user 消息）
+                result_blocks.append({"type": "tool_result",
+                                      "tool_use_id": tu.get("id"),
+                                      "content": obs})
                 if result["success"]:
                     stopped_reason = "success"
                     break
+            messages.append({"role": "user", "content": result_blocks})
             if stopped_reason == "success":
                 break
 
