@@ -1,0 +1,83 @@
+{
+  "variant": "no-nylon",
+  "system_prompt": "SYSTEM_PROMPT_NO_NYLON（基线减去尼龙先例行）",
+  "trials": 5,
+  "success_count": 5,
+  "success_rate": 1.0,
+  "steps_all": [
+    10,
+    20,
+    18,
+    15,
+    16
+  ],
+  "steps_success": [
+    10,
+    20,
+    18,
+    15,
+    16
+  ],
+  "median_steps": 16,
+  "median_steps_success": 16,
+  "paths": [
+    {
+      "trial_id": 1,
+      "success": true,
+      "steps": 10,
+      "stopped_reason": "success"
+    },
+    {
+      "trial_id": 2,
+      "success": true,
+      "steps": 20,
+      "stopped_reason": "success"
+    },
+    {
+      "trial_id": 3,
+      "success": true,
+      "steps": 18,
+      "stopped_reason": "success"
+    },
+    {
+      "trial_id": 4,
+      "success": true,
+      "steps": 15,
+      "stopped_reason": "success"
+    },
+    {
+      "trial_id": 5,
+      "success": true,
+      "steps": 16,
+      "stopped_reason": "success"
+    }
+  ],
+  "human_path_steps": 5,
+  "human_path": [
+    [
+      "水",
+      "氯仿",
+      true
+    ],
+    [
+      "水",
+      "石油醚",
+      true
+    ],
+    [
+      "水",
+      "乙酸乙酯",
+      true
+    ],
+    [
+      "水/DMF(1:1)",
+      "正己烷",
+      true
+    ],
+    [
+      "二甘醇",
+      "四氯化碳",
+      true
+    ]
+  ]
+}
