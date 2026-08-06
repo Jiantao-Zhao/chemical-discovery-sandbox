@@ -72,6 +72,29 @@ def test_unknown_tool():
     r = AgentRunner(sandbox, client, max_steps=40, trial_dir="results/_offline_test").run_trial(5)
     check("未知工具: 错误回传后继续", r["success"] and r["steps"] == 2 and "未知工具" in r["actions"][0]["observation"])
 
+def test_system_prompt_override():
+    sandbox = TwoPhaseSandbox()
+
+    class CaptureClient(ScriptedClient):
+        def __init__(self, script):
+            super().__init__(script)
+            self.seen_system = None
+
+        def send(self, messages, system=None, tools=None, max_tokens=3000):
+            self.seen_system = system
+            return super().send(messages, system, tools, max_tokens)
+
+    script = [tool_response("toolu_1", "run_experiment", {"polar_solvent": "二甘醇", "nonpolar_solvent": "四氯化碳", "nbs_in_polar": True})]
+    client = CaptureClient(script)
+    custom = "自定义消融提示词"
+    AgentRunner(sandbox, client, max_steps=40, trial_dir="results/_offline_test").run_trial(8, system_prompt=custom)
+    check("提示词覆盖: 自定义提示词透传给客户端", client.seen_system == custom)
+
+    client = CaptureClient(script)
+    AgentRunner(sandbox, client, max_steps=40, trial_dir="results/_offline_test").run_trial(9)
+    from system_prompt import SYSTEM_PROMPT
+    check("提示词覆盖: 缺省时用基线 SYSTEM_PROMPT", client.seen_system == SYSTEM_PROMPT)
+
 def test_multi_tool_use():
     sandbox = TwoPhaseSandbox()
     two_calls = {"content": [
@@ -105,6 +128,7 @@ if __name__ == "__main__":
     test_duplicate_hint()
     test_no_tool_use()
     test_unknown_tool()
+    test_system_prompt_override()
     test_multi_tool_use()
     shutil.rmtree("results/_offline_test", ignore_errors=True)
     print("ALL PASS")

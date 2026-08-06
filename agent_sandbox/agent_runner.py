@@ -68,8 +68,10 @@ class AgentRunner:
         self.max_steps = max_steps
         self.trial_dir = trial_dir
 
-    def run_trial(self, trial_id):
+    def run_trial(self, trial_id, system_prompt=None):
         os.makedirs(self.trial_dir, exist_ok=True)
+        if system_prompt is None:
+            system_prompt = SYSTEM_PROMPT
         messages = [{"role": "user",
                      "content": "请开始你的实验。使用 run_experiment 工具；根据每次返回的观察调整策略，继续实验，直到你确信找到了能生成高分子聚合物的条件。"}]
         actions = []
@@ -83,7 +85,7 @@ class AgentRunner:
         step = 0
         while step < self.max_steps:
             try:
-                resp = self.client.send(messages, SYSTEM_PROMPT, [TOOL_DEFINITION])
+                resp = self.client.send(messages, system_prompt, [TOOL_DEFINITION])
             except Exception as e:
                 stopped_reason = "api_error"
                 break
