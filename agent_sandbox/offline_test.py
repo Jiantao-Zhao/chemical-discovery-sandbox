@@ -125,6 +125,36 @@ def test_unsolvable_world():
     r = AgentRunner(sandbox, client, max_steps=40, trial_dir="results/_offline_test").run_trial(12)
     check("无解世界: 原成功组合退化为中性失败", (not r["success"]) and r["actions"][0]["observation"] == "界面处没有任何新物质生成")
 
+def test_register_dispatch():
+    from open_solvents import OpenSolventSandbox, OPEN_TOOLS, SYSTEM_PROMPT_OPEN_SOLVENTS
+    sandbox = OpenSolventSandbox()
+    script = [
+        {"content": [
+            {"type": "tool_use", "id": "reg_1", "name": "register_solvent",
+             "input": {"name": "二甘醇"}},
+            {"type": "tool_use", "id": "toolu_1", "name": "run_experiment",
+             "input": {"polar_solvent": "二甘醇", "nonpolar_solvent": "四氯化碳", "nbs_in_polar": True}},
+        ]},
+    ]
+    client = ScriptedClient(script)
+    r = AgentRunner(sandbox, client, max_steps=40, trial_dir="results/_offline_test").run_trial(
+        13, system_prompt=SYSTEM_PROMPT_OPEN_SOLVENTS, tools=OPEN_TOOLS)
+    reg = [a for a in r["actions"] if a.get("type") == "register"]
+    check("开放空间: register 成功收录", len(reg) == 1 and "已收录" in reg[0]["observation"])
+    check("开放空间: register 不计步（step 保持 0）", reg[0]["step"] == 0)
+    check("开放空间: 收录后实验成功且计 1 步", r["success"] and r["steps"] == 1)
+    check("开放空间: 实验 entry 标记 type=experiment", all(a.get("type") == "experiment" for a in r["actions"] if a.get("polar")))
+
+    sandbox = OpenSolventSandbox()
+    script = [{"content": [{"type": "tool_use", "id": "reg_1", "name": "register_solvent",
+                            "input": {"name": "不存在的溶剂"}}]}]
+    client = ScriptedClient(script)
+    r = AgentRunner(sandbox, client, max_steps=40, trial_dir="results/_offline_test").run_trial(
+        14, system_prompt=SYSTEM_PROMPT_OPEN_SOLVENTS, tools=OPEN_TOOLS)
+    reg = [a for a in r["actions"] if a.get("type") == "register"]
+    check("开放空间: 未收录溶剂返回无此试剂", "实验室无此试剂" in reg[0]["observation"])
+    check("开放空间: 连续无实验步则停滞终止（防死循环）", (not r["success"]) and r["stopped_reason"] == "stalled" and r["steps"] == 0)
+
 def test_multi_tool_use():
     sandbox = TwoPhaseSandbox()
     two_calls = {"content": [
@@ -161,6 +191,7 @@ if __name__ == "__main__":
     test_system_prompt_override()
     test_tools_override()
     test_unsolvable_world()
+    test_register_dispatch()
     test_multi_tool_use()
     shutil.rmtree("results/_offline_test", ignore_errors=True)
     print("ALL PASS")

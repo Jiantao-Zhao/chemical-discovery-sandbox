@@ -85,7 +85,9 @@ class AgentRunner:
         messages_path = os.path.join(self.trial_dir, f"trial-{trial_id}-messages.json")
 
         step = 0
+        stalled = 0
         while step < self.max_steps:
+            prev_step = step
             try:
                 resp = self.client.send(messages, system_prompt, tools)
             except Exception as e:
@@ -119,9 +121,26 @@ class AgentRunner:
             no_tool_count = 0
             result_blocks = []
             for tu in tool_uses:
-                step += 1
                 inp = tu.get("input") or {}
                 name = tu.get("name", "")
+                if name == "register_solvent":
+                    # 方案 B：溶剂提议工具——不计步、不触发成功，单独记录
+                    sname = str(inp.get("name", ""))
+                    if hasattr(self.sandbox, "register_solvent"):
+                        obs = self.sandbox.register_solvent(sname)
+                    else:
+                        obs = "错误：本环境不支持 register_solvent 工具"
+                    entry = {"step": step, "type": "register", "name": sname,
+                             "observation": obs, "thinking": thinking,
+                             "success": False, "hint_sent": False}
+                    actions.append(entry)
+                    with open(log_path, "a", encoding="utf-8") as f:
+                        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+                    result_blocks.append({"type": "tool_result",
+                                          "tool_use_id": tu.get("id"),
+                                          "content": obs})
+                    continue
+                step += 1
                 if name != "run_experiment":
                     result = {"success": False,
                               "observation": f"未知工具 {name}，请只使用 run_experiment",
@@ -142,9 +161,10 @@ class AgentRunner:
                     this_hint = True
                 obs = result["observation"] + hint
 
-                entry = {"step": step, "polar": action[0], "nonpolar": action[1],
-                         "nbs_in_polar": action[2], "observation": obs,
-                         "thinking": thinking, "success": result["success"], "hint_sent": this_hint}
+                entry = {"step": step, "type": "experiment", "polar": action[0],
+                         "nonpolar": action[1], "nbs_in_polar": action[2],
+                         "observation": obs, "thinking": thinking,
+                         "success": result["success"], "hint_sent": this_hint}
                 actions.append(entry)
                 with open(log_path, "a", encoding="utf-8") as f:
                     f.write(json.dumps(entry, ensure_ascii=False) + "\n")
@@ -160,10 +180,19 @@ class AgentRunner:
             messages.append({"role": "user", "content": result_blocks})
             if stopped_reason == "success":
                 break
+            if step == prev_step:
+                # 本轮没有任何实验步（如全部为 register 等准备动作）——防死循环。
+                # 与 no_tool_use 同哲学：连续两轮无进展则终止。
+                stalled += 1
+                if stalled >= 2:
+                    stopped_reason = "stalled"
+                    break
 
         with open(messages_path, "w", encoding="utf-8") as f:
             json.dump(messages, f, ensure_ascii=False, indent=2)
 
+        # 计步口径：1 步 = 1 次 run_experiment（register_solvent 等准备动作不计步）
         return {"trial_id": trial_id, "success": stopped_reason == "success",
-                "steps": len(actions), "stopped_reason": stopped_reason,
+                "steps": sum(1 for a in actions if a.get("type") != "register"),
+                "stopped_reason": stopped_reason,
                 "actions": actions, "log_path": log_path, "messages_path": messages_path}
