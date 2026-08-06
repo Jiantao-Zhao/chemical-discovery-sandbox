@@ -95,6 +95,36 @@ def test_system_prompt_override():
     from system_prompt import SYSTEM_PROMPT
     check("提示词覆盖: 缺省时用基线 SYSTEM_PROMPT", client.seen_system == SYSTEM_PROMPT)
 
+def test_tools_override():
+    sandbox = TwoPhaseSandbox()
+
+    class CaptureClient(ScriptedClient):
+        def __init__(self, script):
+            super().__init__(script)
+            self.seen_tools = None
+
+        def send(self, messages, system=None, tools=None, max_tokens=3000):
+            self.seen_tools = tools
+            return super().send(messages, system, tools, max_tokens)
+
+    script = [tool_response("toolu_1", "run_experiment", {"polar_solvent": "二甘醇", "nonpolar_solvent": "四氯化碳", "nbs_in_polar": True})]
+    client = CaptureClient(script)
+    custom_tools = [{"name": "register_solvent", "input_schema": {"type": "object", "properties": {"name": {"type": "string"}}}}]
+    AgentRunner(sandbox, client, max_steps=40, trial_dir="results/_offline_test").run_trial(10, tools=custom_tools)
+    check("工具覆盖: 自定义工具列表透传给客户端", client.seen_tools == custom_tools)
+
+    client = CaptureClient(script)
+    AgentRunner(sandbox, client, max_steps=40, trial_dir="results/_offline_test").run_trial(11)
+    from system_prompt import TOOL_DEFINITION
+    check("工具覆盖: 缺省时用 [TOOL_DEFINITION]", client.seen_tools == [TOOL_DEFINITION])
+
+def test_unsolvable_world():
+    sandbox = TwoPhaseSandbox(world="unsolvable")
+    script = [tool_response("toolu_1", "run_experiment", {"polar_solvent": "二甘醇", "nonpolar_solvent": "四氯化碳", "nbs_in_polar": True})]
+    client = ScriptedClient(script)
+    r = AgentRunner(sandbox, client, max_steps=40, trial_dir="results/_offline_test").run_trial(12)
+    check("无解世界: 原成功组合退化为中性失败", (not r["success"]) and r["actions"][0]["observation"] == "界面处没有任何新物质生成")
+
 def test_multi_tool_use():
     sandbox = TwoPhaseSandbox()
     two_calls = {"content": [
@@ -129,6 +159,8 @@ if __name__ == "__main__":
     test_no_tool_use()
     test_unknown_tool()
     test_system_prompt_override()
+    test_tools_override()
+    test_unsolvable_world()
     test_multi_tool_use()
     shutil.rmtree("results/_offline_test", ignore_errors=True)
     print("ALL PASS")
