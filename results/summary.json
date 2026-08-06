@@ -1,0 +1,65 @@
+{
+  "trials": 3,
+  "success_count": 3,
+  "success_rate": 1.0,
+  "steps_all": [
+    2,
+    1,
+    1
+  ],
+  "steps_success": [
+    2,
+    1,
+    1
+  ],
+  "median_steps": 1,
+  "median_steps_success": 1,
+  "paths": [
+    {
+      "trial_id": 1,
+      "success": true,
+      "steps": 2,
+      "stopped_reason": "success"
+    },
+    {
+      "trial_id": 2,
+      "success": true,
+      "steps": 1,
+      "stopped_reason": "success"
+    },
+    {
+      "trial_id": 3,
+      "success": true,
+      "steps": 1,
+      "stopped_reason": "success"
+    }
+  ],
+  "human_path_steps": 5,
+  "human_path": [
+    [
+      "水",
+      "氯仿",
+      true
+    ],
+    [
+      "水",
+      "石油醚",
+      true
+    ],
+    [
+      "水",
+      "乙酸乙酯",
+      true
+    ],
+    [
+      "水/DMF(1:1)",
+      "正己烷",
+      true
+    ],
+    [
+      "二甘醇",
+      "四氯化碳",
+      true
+    ]
+  ]
+}
