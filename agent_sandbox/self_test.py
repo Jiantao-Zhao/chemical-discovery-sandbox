@@ -60,6 +60,22 @@ def test_all():
     # 分相组合数（用于报告）
     print(f"INFO: 分相组合数 = {len(s.get_search_space())} / {len(POLAR_SOLVENTS)*len(NONPOLAR_SOLVENTS)}")
 
+def test_prompt_boundary():
+    """提示词知识边界：含常识，不含规则/结果（设计文档 §5.1）"""
+    from system_prompt import SYSTEM_PROMPT, TOOL_DEFINITION
+    required = ["NBS", "溴代", "尼龙", "硫亚胺", "run_experiment", "40", "二甘醇"]
+    for item in required:
+        check(f"提示词包含 {item}", item in SYSTEM_PROMPT)
+    # 禁止项：规则/结果词汇。注意：候选溶剂列表（含"四氯化碳"等）必须出现在
+    # 提示词中供 Agent 操作，因此禁词只针对规则与结果描述，不针对溶剂名。
+    forbidden = ["分相", "混溶", "小分子", "氧化物", "DOSY"]
+    for item in forbidden:
+        check(f"提示词不含 {item}", item not in SYSTEM_PROMPT)
+    schema = TOOL_DEFINITION["input_schema"]
+    check("工具枚举极性溶剂", schema["properties"]["polar_solvent"]["enum"] == ["水", "水/DMF(1:1)", "DMF", "DMSO", "甲醇", "乙醇", "二甘醇", "乙腈"])
+    check("工具枚举非极性溶剂", schema["properties"]["nonpolar_solvent"]["enum"] == ["正己烷", "石油醚", "四氯化碳", "乙醚", "甲苯", "乙酸乙酯", "二氯甲烷", "氯仿"])
+    check("工具必填字段", schema["required"] == ["polar_solvent", "nonpolar_solvent", "nbs_in_polar"])
+
 if __name__ == "__main__":
-    test_all()
+    test_all(); test_prompt_boundary()
     print("ALL PASS")
