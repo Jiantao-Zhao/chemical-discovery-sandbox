@@ -94,16 +94,9 @@ trial 4 的完整推理链（这是全研究最有价值的一段思维链）：
 - 每组 n=5，样本小；单次 API 调用的随机性可显著影响结果（方案 B 两次运行均为 1/5，但两次的成功 trial 不同——首轮是 register 第 31 次想到，修复轮是 register 第 36 次；首轮数据因工具 bug 污染已废弃，未提交）。
 - 方案 B 首轮数据（trial 3/4 被 stall-guard 误杀为 0 实验步）已废弃，未提交；现提交数据为修复后重跑。
 - 混溶性规则是化学近似的程序化编码，非真实溶剂性质；结论是关于"Agent 行为"的，不是关于"化学"的。
-- 复现方式：
-  - 基线：`python agent_sandbox/run_study.py --trials 5`
-  - 消融：`python agent_sandbox/run_ablation.py --variant no-nylon --trials 5`
-  - 方案 A：`python agent_sandbox/run_world_study.py --world {solvable,unsolvable} --trials 5`
-  - 方案 B：`python agent_sandbox/run_open_study.py --trials 5`
-  - 离线验证（不发 API）：`python agent_sandbox/offline_test.py && python agent_sandbox/self_test.py`
-- 混溶性规则是化学近似的程序化编码，非真实溶剂性质；结论是关于"Agent 行为"的，不是关于"化学"的。
-- 复现方式：
-  - 基线：`python agent_sandbox/run_study.py --trials 5`（早期脚本）
-  - 消融：`python agent_sandbox/run_ablation_study.py --variant no-nylon --trials 5`
-  - 方案 A：`python agent_sandbox/run_world_study.py --world {solvable,unsolvable} --trials 5`
-  - 方案 B：`python agent_sandbox/run_open_study.py --trials 5`
-  - 离线验证（不发 API）：`python agent_sandbox/offline_test.py && python agent_sandbox/self_test.py`
+- 复现方式（统一 CLI）：
+  - 基线：`python agent_sandbox/run_study.py --world interfacial --trials 5`
+  - 消融：`python agent_sandbox/run_study.py --world interfacial --prompt no-nylon --trials 5`
+  - 方案 A：`python agent_sandbox/run_study.py --world interfacial --prompt no-certainty --world-type {solvable,unsolvable} --trials 5`
+  - 方案 B：`python agent_sandbox/run_study.py --world open-solvents --trials 5`
+  - 离线验证（不发 API）：`python agent_sandbox/self_test.py && python agent_sandbox/offline_test.py`
