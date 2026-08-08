@@ -10,8 +10,7 @@ import os
 import time
 import urllib.request
 
-from sandbox import TwoPhaseSandbox
-from system_prompt import SYSTEM_PROMPT, TOOL_DEFINITION
+from worlds.interfacial_polymerization.knowledge import SYSTEM_PROMPT, TOOL_DEFINITION
 
 API_URL = os.environ.get("AGENT_API_URL", "https://api.deepseek.com/anthropic/v1/messages")
 MODEL = os.environ.get("AGENT_MODEL", "deepseek-v4-flash")

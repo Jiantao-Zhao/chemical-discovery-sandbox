@@ -1,10 +1,10 @@
-"""Agent 系统提示词与工具定义。
+"""知识边界：Agent 在界面聚合世界中"故事发生前已知的知识" + 任务指令。
 
-知识边界（设计文档 §5.1）：给化学常识，不给规则——
-不含：分相规则、溶解度表、任何反应结果。
+只给化学常识，不给规则——不含：分相规则、溶解度表、任何反应结果。
+（设计文档 §5.1；候选溶剂名单是设计允许的操作空间，不属于规则泄漏）
 """
 
-from sandbox import POLAR_SOLVENTS, NONPOLAR_SOLVENTS
+from worlds.interfacial_polymerization.world import POLAR_SOLVENTS, NONPOLAR_SOLVENTS
 
 SYSTEM_PROMPT = """你是资深合成化学家，正在执行一项全新的界面聚合研究。
 

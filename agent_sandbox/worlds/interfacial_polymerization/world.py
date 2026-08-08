@@ -1,4 +1,8 @@
-"""两相界面聚合沙箱环境 —— 规则编码 + 隐藏地面真相。
+"""世界：两相界面聚合（论文 Fig.6 的编码）—— 规则编码 + 隐藏地面真相。
+
+发现故事：C12DiPTZ（双官能度酚噻嗪）+ 1,6-己二胺 + NBS，CCl₄-二甘醇双相
+界面聚合制备聚磺亚胺（可解聚高分子）。成功条件 二甘醇 + CCl₄/正己烷/石油醚
+即论文真实条件（Zhao et al., Science 2024, 385, 1354, Fig. 6A）。
 
 地面真相（REACTION_OUTCOMES）对 Agent 不可见，只能通过 run_experiment 探测。
 规则来源：设计文档 docs/superpowers/specs/2026-08-06-agent-sandbox-design.md §4
@@ -50,16 +54,16 @@ NEUTRAL_OUTCOME = "界面有微量固体生成，核磁无法归属，建议重�
 class TwoPhaseSandbox:
     """实验环境。run_experiment 返回自然语言观察，不含成功/失败标记。
 
-    world 参数（方案 A：无限游戏模拟）：
+    world_type 参数（方案 A：无限游戏模拟）：
       "solvable"   —— 默认，存在成功条件（二甘醇 + CCl₄/正己烷/石油醚）
       "unsolvable" —— 无解世界：成功组合退化为中性失败（"没有任何新物质生成"），
                      物理上不存在高分子；Agent 不知道世界类型，必须自行判断
                      体系是否可能成功（信念去锚定）。
     """
 
-    def __init__(self, world="solvable"):
-        assert world in ("solvable", "unsolvable"), f"未知世界类型: {world}"
-        self.world = world
+    def __init__(self, world_type="solvable"):
+        assert world_type in ("solvable", "unsolvable"), f"未知世界类型: {world_type}"
+        self.world_type = world_type
 
     def run_experiment(self, polar, nonpolar, nbs_in_polar):
         if polar not in POLAR_SOLVENTS or nonpolar not in NONPOLAR_SOLVENTS:
@@ -74,7 +78,7 @@ class TwoPhaseSandbox:
                     "observation": "NBS 与酚噻嗪同相，发生芳环溴代副反应，聚合被抑制",
                     "phases_separated": True, "error": False}
         outcome = REACTION_OUTCOMES.get((polar, nonpolar), NEUTRAL_OUTCOME)
-        if self.world == "unsolvable" and SUCCESS_KEYWORD in outcome:
+        if self.world_type == "unsolvable" and SUCCESS_KEYWORD in outcome:
             # 无解世界：唯一成功组合退化为中性失败，与"水+任意"反馈不可分辨
             outcome = "界面处没有任何新物质生成"
         return {"success": SUCCESS_KEYWORD in outcome, "observation": outcome,
