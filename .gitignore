@@ -1,2 +1,5 @@
 # Python
 __pycache__/
+
+# 测试临时输出
+results/_*/
